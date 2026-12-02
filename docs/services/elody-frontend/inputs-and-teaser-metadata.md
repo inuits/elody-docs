@@ -120,7 +120,8 @@ field gets a fixed option list without repeating the options in every query.
 `advancedFilterInputForRetrieving*Options` filters that populate a picker,
 `fileTypes` / `maxFileSize` / `uploadMultiple` for uploads, and
 `canCreateEntityFromOption` / `deferEntityCreation` for creating a related
-entity from inside the picker.
+entity from inside the picker. Most validation rules belong in the client's
+validation registry rather than in the query; see [Validation](./validation.md).
 
 ### Forms
 

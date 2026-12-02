@@ -174,6 +174,7 @@ export default defineConfig({
           items: [
             { text: 'GraphQL-Driven UI', link: '/services/elody-frontend/graphql-driven-ui' },
             { text: 'Inputs & Teaser Metadata', link: '/services/elody-frontend/inputs-and-teaser-metadata' },
+            { text: 'Validation', link: '/services/elody-frontend/validation' },
             { text: 'Formatters', link: '/services/elody-frontend/formatters' },
             { text: 'Translations', link: '/services/elody-frontend/translations' },
           ],
