@@ -79,7 +79,7 @@ build output when the package is published.
     "@graphql-codegen/add": "^4.0.1",
     "@graphql-codegen/cli": "^4.0.1",
     "@graphql-codegen/typescript-resolvers": "^2.7.13",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "graphql": "^16.9.0",
     "graphql-modules": "^2.1.0",
     "typescript": "^5.0.0"
