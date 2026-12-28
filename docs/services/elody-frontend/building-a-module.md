@@ -100,16 +100,23 @@ clients only ever install it from the private registry (see
 }
 ```
 
-Copy `tsconfig.json`, `.npmrc`, `.npmignore` and `codegen.ci.ts` from
+Copy `tsconfig.json`, `.npmrc`, `.npmignore`, `.gitleaks.toml` and
+`codegen.ci.ts` from
 [elody-saved-search-module](https://github.com/inuits/elody-saved-search-module).
-The `.gitlab-ci.yml` only includes the shared pipeline:
+The `.gitlab-ci.yml` only includes the shared components (see
+[Modules publish to Nexus](build-pipeline.md#_1-modules-publish-to-nexus)):
 
 ```yaml
+stages:
+  - security
+  - publish
+
 include:
-  - project: 'inuits/gitlab-ci/pipeline-templates'
-    file: 'pipelines/applications/graphql-module-pipeline.yml'
-    ref: 'v4.20.0'
+  - component: $CI_SERVER_FQDN/rnd/inuits/dams/ci-components/gitleaks@v0.3.0
+  - component: $CI_SERVER_FQDN/rnd/inuits/dams/ci-components/npm-package@v0.3.0
 ```
+
+To have your tests run in CI, add `vitest` to `devDependencies`.
 
 ## 2. Write the schema
 

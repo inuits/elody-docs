@@ -86,29 +86,30 @@ Every GraphQL module — [`baseGraphql`](https://github.com/inuits/elody-base-gr
 — is its own repo and its own npm package, published to the private Nexus
 registry at `https://nexus.inuits.io/repository/npm-private`.
 
-They all share one CI template:
+They all use the same two CI components:
 
 ```yaml
+stages:
+  - security
+  - publish
+
 include:
-  - project: 'inuits/gitlab-ci/pipeline-templates'
-    file: 'pipelines/applications/graphql-module-pipeline.yml'
-    ref: 'v4.20.0'
+  - component: $CI_SERVER_FQDN/rnd/inuits/dams/ci-components/gitleaks@v0.3.0
+  - component: $CI_SERVER_FQDN/rnd/inuits/dams/ci-components/npm-package@v0.3.0
 ```
+
+`gitleaks` scans the repo for secrets. `npm-package` is a single job that
+installs, generates types, tests, builds and publishes, in that order.
 
 ### The version bump *is* the release
 
-The build job's publish step is guarded by a version check:
+The last step of the job only publishes a version that isn't on Nexus yet:
 
 ```bash
-NPM_PACKAGE_NAME=$(node -p "require('./package.json').name")
-NPM_PACKAGE_VERSION=$(node -p "require('./package.json').version")
-
-if ! npm view "$NPM_PACKAGE_NAME" versions | grep -F "$NPM_PACKAGE_VERSION"; then
-  pnpm exec graphql-codegen --config codegen.ci.ts
-  pnpm build
-  pnpm publish
+if [ -n "$(npm view "$NAME@$VERSION" version)" ]; then
+  echo "$NAME@$VERSION is already published, skipping."
 else
-  echo "Version exists, skipping."
+  pnpm publish --tag "$DIST_TAG" --no-git-checks
 fi
 ```
 
@@ -116,28 +117,26 @@ So the workflow is: **change code, bump `version` in `package.json`, merge to
 the default branch.** That is the whole release process. Consequences worth
 internalising:
 
-- **Forget the bump and the pipeline still goes green.** It just prints
-  `Version exists, skipping.` and publishes nothing. If a client build doesn't
-  pick up your change, check the published version first.
-- **Only the default branch publishes a release.** A feature branch runs no
-  jobs at all, so merging is the publishing action. The one exception is a
-  `beta/<name>` branch, which publishes a prerelease that no client picks up
-  unless it opts in — see [Beta channels](#beta-channels).
-- The version check uses `grep -F`, a plain substring match. A version that is
-  a substring of an already-published one (`0.9.2` against a published
-  `0.9.22`) would be considered existing and silently skipped. Rare, but it
-  explains an otherwise impossible "nothing published" case.
+- **Forget the bump and the pipeline still goes green.** It tests and builds,
+  prints `… is already published, skipping.` and publishes nothing. If a client
+  build doesn't pick up your change, check the published version first.
+- **Only the default branch publishes a release.** The `npm-package` job doesn't
+  run on a feature branch, so merging is the publishing action. The one
+  exception is a `beta/<name>` branch, which publishes a prerelease that no
+  client picks up unless it opts in — see [Beta channels](#beta-channels).
+- **The default branch refuses a prerelease version.** The job fails, so a
+  version like `0.11.0-redesign.1` never becomes `latest` by accident.
 
-Before publishing, the pipeline runs `pnpm build` (`tsc`) to produce `dist/`
-and `types/`, and `codegen.ci.ts` to produce `generated-types/type-defs.ts`.
-Both directories are gitignored — they only ever exist inside a CI run or a
-local build.
+Before publishing, the job runs these steps. If one fails, nothing is published:
 
-The `test` stage runs first and gates the build. It fabricates the generated
-types the module's own code imports by copying `__mock__/types.ts` to
-`generated-types/type-defs.ts`, then runs vitest over any `*.test.ts` /
-`*.spec.ts` it finds. No mock file, or no test files: the stage exits
-successfully and the build proceeds.
+1. `codegen.ci.ts`, if the repo has one, produces
+   `generated-types/type-defs.ts`.
+2. vitest runs every `*.test.ts` / `*.spec.ts` against those generated types.
+   A module without tests passes. A module that doesn't have `vitest` as a
+   dependency skips this step.
+3. `pnpm run build` (`tsc`) produces `dist/` and `types/`.
+
+Don't commit this output: CI produces it fresh on every run.
 
 ### What ends up in the package
 
@@ -391,8 +390,7 @@ in both. It publishes alongside the normal release, never instead of it:
 
 The channel name is the branch's `CI_COMMIT_REF_SLUG`, so `beta/redesign`
 becomes `beta-redesign`. Several channels can run side by side. Starting one
-needs no CI change, only a new branch. Any other branch still runs no pipeline
-at all.
+needs no CI change, only a new branch. Any other branch publishes nothing.
 
 ### Publishing a beta of a module
 
@@ -404,7 +402,7 @@ npm version prerelease --preid redesign --no-git-tag-version   # 0.11.0-redesign
 ```
 
 Releasing works just like on the default branch: bump the version and push.
-The build job skips a version that is already published. It also **fails** if
+The job skips a version that is already published. It also **fails** if
 the version is not a prerelease, so a beta branch can never publish a normal
 version number by accident.
 
