@@ -212,7 +212,7 @@ Two limits:
 
 ::: warning Base version
 The optional `keyValue(key:)` needs baseGraphql 0.10.35 or later. A client
-pinned to an older base-graphql fails codegen without the
+pinned to an older @elody/base-graphql fails codegen without the
 `key`, so keep writing it there.
 :::
 

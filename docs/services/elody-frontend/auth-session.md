@@ -43,7 +43,7 @@ Step-by-step, in code:
 - **`redirectToLogin()`** builds the Keycloak `/auth` URL (`response_type=code`,
   `scope=openid`, `client_id`, `redirect_uri`) from the OIDC config the PWA
   received from `/api/app-configs`. It lives in the separate
-  `session-vue-3-oidc-library` package, vendored at
+  `@elody/session-vue-3-oidc-library` package, vendored at
   `packages/session-vue-3-oidc-library/src/components/OpenIdConnectPlugin.ts`.
   That plugin accepts more config than Elody feeds it — for instance it
   supports a `kcIdpHint` option (to add `kc_idp_hint` and skip Keycloak's

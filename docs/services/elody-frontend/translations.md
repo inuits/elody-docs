@@ -65,7 +65,7 @@ same shape, same filename-is-locale rule. Clients load them with the *same*
 exported helper:
 
 ```ts
-import { loadTranslationsFromDirectory } from "base-graphql";
+import { loadTranslationsFromDirectory } from "@elody/base-graphql";
 
 const garageTranslations: Record<string, Object> =
   loadTranslationsFromDirectory(path.join(__dirname, "translations"));

@@ -11,7 +11,7 @@ runs is [Production Serving](production-serving.md).
 
 ::: tip "Frontend" here means two things
 The Vue PWA is only half of it. The npm packages described below
-(`base-graphql`, `import-module`, …) are the **GraphQL service** layer — Node
+(`@elody/base-graphql`, `@elody/import-module`, …) are the **GraphQL service** layer — Node
 code that runs server-side. They end up in the same deployed image as the PWA,
 which is why they belong on this page, but they are not PWA packages.
 :::
@@ -20,7 +20,7 @@ which is why they belong on this page, but they are not PWA packages.
 
 ```
 1. modules/*            ──publish──▶  Nexus (npm-private)
-   (base-graphql, …)                        │
+   (@elody/base-graphql, …)                 │
                                             │ pnpm i
 2. inuits-dams-pwa      ──build────▶  dams-frontend:latest       │
    (Vue PWA source)                   (source only, no build)    │
@@ -48,10 +48,10 @@ different strings — see [A note on naming](#a-note-on-naming).
 | Checkout directory | npm package | GitHub |
 | --- | --- | --- |
 | `inuits-dams-pwa/` | — (not published) | [inuits/elody-pwa](https://github.com/inuits/elody-pwa) |
-| `modules/baseGraphql/` | `base-graphql` | [inuits/elody-base-graphql](https://github.com/inuits/elody-base-graphql) |
-| `modules/importModule/` | `import-module` | [inuits/elody-import-module](https://github.com/inuits/elody-import-module) |
-| `modules/mediafileModule/` | `mediafile-module` | [inuits/elody-mediafile-module](https://github.com/inuits/elody-mediafile-module) |
-| `modules/savedSearchModule/` | `saved-search-module` | [inuits/elody-saved-search-module](https://github.com/inuits/elody-saved-search-module) |
+| `modules/baseGraphql/` | `@elody/base-graphql` | [inuits/elody-base-graphql](https://github.com/inuits/elody-base-graphql) |
+| `modules/importModule/` | `@elody/import-module` | [inuits/elody-import-module](https://github.com/inuits/elody-import-module) |
+| `modules/mediafileModule/` | `@elody/mediafile-module` | [inuits/elody-mediafile-module](https://github.com/inuits/elody-mediafile-module) |
+| `modules/savedSearchModule/` | `@elody/saved-search-module` | [inuits/elody-saved-search-module](https://github.com/inuits/elody-saved-search-module) |
 | `clients/<client>/client-frontend/` | — (private) | internal GitLab only |
 
 Client frontend repos are per customer and live on the internal GitLab, as do
@@ -69,6 +69,7 @@ refer to the same code:
 | --- | --- | --- |
 | GitHub repos | **Elody** | `inuits/elody-pwa` |
 | Checkout dirs & GitLab | still DAMS | `inuits-dams-pwa`, `inuits-dams-graphql-service` |
+| npm packages | **Elody** scope | `@elody/base-graphql` |
 | Harbor projects | partly renamed | `elody-dams-dev` |
 | Harbor images | still DAMS | `inuits/dams-frontend` |
 
@@ -152,7 +153,7 @@ This is the part that makes the rest of the pipeline work. Each module's
 
 The published tarball therefore contains the compiled JavaScript, its type
 declarations, **and the raw GraphQL schema and query source files**. For
-`base-graphql` that's 19 files:
+`@elody/base-graphql` that's 19 files:
 
 ```
 dist/…             compiled JS          ← what Node actually runs
@@ -193,13 +194,23 @@ Clients depend on modules with loose ranges, and the client Dockerfile installs
 with `pnpm i --force`:
 
 ```json
-"base-graphql": "*",
-"import-module": "0.0.x",
-"mediafile-module": "0.0.x",
-"saved-search-module": "0.0.x"
+"@elody/base-graphql": "*",
+"@elody/import-module": "0.0.x",
+"@elody/mediafile-module": "0.0.x",
+"@elody/saved-search-module": "0.0.x"
 ```
 
-Two things follow:
+Every repo that installs these packages has this line in its `.npmrc`:
+
+```ini
+@elody:registry=https://nexus.inuits.io/repository/npm-private/
+```
+
+It makes pnpm look for `@elody/*` in the private registry only, so a package
+with the same name on public npm is never installed. Don't leave it out: the
+default registry also serves public npm.
+
+Two things follow from the loose ranges:
 
 - **A client rebuild silently adopts new module versions**, with no change in
   the client repo. This is the module-level twin of the
@@ -301,7 +312,7 @@ Type generation happens in three hops, each reading the output of the last:
 | 3 | Client build | PWA `codegen.ts` | `/app/schemas/*.schema.ts` + `/app/schemas/*.queries.ts` | PWA `src/generated-types/queries.ts` |
 
 Hop 1 shows that modules consume their dependencies exactly the way clients do
-— `base-graphql` ships its schema, and a module building against it globs that
+— `@elody/base-graphql` ships its schema, and a module building against it globs that
 schema out of `node_modules`. The same trick, one level down.
 
 Hop 3 is the one that surprises people: the PWA's
@@ -365,7 +376,7 @@ image tag.
 
 ## Beta channels
 
-Because every client follows `latest` and `*`, a big PWA or `base-graphql`
+Because every client follows `latest` and `*`, a big PWA or `@elody/base-graphql`
 change reaches every client on its next rebuild. A **beta channel** lets a
 change like that ship to the clients that opted in, while everyone else stays
 on the current release.
@@ -376,7 +387,7 @@ in both. It publishes alongside the normal release, never instead of it:
 | | Default branch | Branch `beta/redesign` |
 | --- | --- | --- |
 | PWA image | `dams-frontend:latest` | `dams-frontend:beta-redesign` |
-| `base-graphql` | `0.10.50`, dist-tag `latest` | `0.11.0-redesign.0`, dist-tag `beta-redesign` |
+| `@elody/base-graphql` | `0.10.50`, dist-tag `latest` | `0.11.0-redesign.0`, dist-tag `beta-redesign` |
 
 The channel name is the branch's `CI_COMMIT_REF_SLUG`, so `beta/redesign`
 becomes `beta-redesign`. Several channels can run side by side. Starting one
@@ -403,9 +414,9 @@ version (`0.10.50-redesign.0` < `0.10.50`). So a beta of `0.10.50` would be
 older than a release that already exists, and a beta of `0.10.51` would clash
 with the default branch's next patch release.
 
-Clients that depend on `"base-graphql": "*"` never pick up a beta: under
+Clients that depend on `"@elody/base-graphql": "*"` never pick up a beta: under
 semver, `*` doesn't match a prerelease. The modules' peer dependency on
-`base-graphql` doesn't get in the way either. pnpm links the client's
+`@elody/base-graphql` doesn't get in the way either. pnpm links the client's
 prerelease to every module without installing a second copy.
 
 ### Opting a client in
@@ -420,7 +431,7 @@ FRONTEND_IMAGE: "…/elody-dams-dev/inuits/dams-frontend:beta-redesign"
 
 ```json
 // package.json
-"base-graphql": "beta-redesign",
+"@elody/base-graphql": "beta-redesign",
 ```
 
 Without a lockfile, each client build resolves the dist-tag again, so the
@@ -441,10 +452,10 @@ out, revert both lines.
 
 ::: warning Running an opted-in client locally
 Locally, the client is a pnpm workspace that links your `modules/` checkout. pnpm
-only links `modules/baseGraphql` for `"base-graphql": "beta-redesign"` when the
+only links `modules/baseGraphql` for `"@elody/base-graphql": "beta-redesign"` when the
 checkout's version *is* that prerelease. Otherwise the GraphQL service installs
 the beta from Nexus, while the other modules still link your local copy. You
-then have two `base-graphql` instances, and the service fails at boot. Check out
+then have two `@elody/base-graphql` instances, and the service fails at boot. Check out
 `beta/redesign` in both `modules/baseGraphql` and `inuits-dams-pwa` before the
 next `pnpm install`.
 :::

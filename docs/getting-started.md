@@ -230,8 +230,8 @@ module of its own:
 
 ```ts
 // src/main.ts
-import { ElodyInstance } from "base-graphql";
-import { mediafileModule } from "mediafile-module";
+import { ElodyInstance } from "@elody/base-graphql";
+import { mediafileModule } from "@elody/mediafile-module";
 import { garageModule, garageAppConfig } from "./garageModule";
 
 new ElodyInstance({

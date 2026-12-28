@@ -15,13 +15,13 @@ and what each shared module adds.
                 │   importModule      ├ optional, opt-in   │
                 │   mediafileModule   ┘                    │
                 │   baseModule        ← always, from       │
-                │                       base-graphql       │
+                │                      @elody/base-graphql │
                 └──────────────────────────────────────────┘
 ```
 
 ## What a module is
 
-An Elody module is an `ElodyModule` from `base-graphql`
+An Elody module is an `ElodyModule` from `@elody/base-graphql`
 ([`helpers/elodyModule.ts`](https://github.com/inuits/elody-base-graphql/blob/master/helpers/elodyModule.ts)).
 It bundles a `graphql-modules` module with everything the feature needs at
 runtime. `defineElodyModule({ name, ... })` fills every field you leave out
@@ -48,13 +48,13 @@ turn its feature on. Removing it from `modules` turns the feature off.
 ## How a client puts them together
 
 A client's GraphQL service has a `main.ts` that lists its modules and starts an
-`ElodyInstance` from `base-graphql`:
+`ElodyInstance` from `@elody/base-graphql`:
 
 ```ts
-import { ElodyInstance } from 'base-graphql';
-import { mediafileModule } from 'mediafile-module';
-import { importModule } from 'import-module';
-import { savedSearchModule } from 'saved-search-module';
+import { ElodyInstance } from '@elody/base-graphql';
+import { mediafileModule } from '@elody/mediafile-module';
+import { importModule } from '@elody/import-module';
+import { savedSearchModule } from '@elody/saved-search-module';
 import { garageModule, garageAppConfig } from './garageModule';
 
 new ElodyInstance({
@@ -63,7 +63,7 @@ new ElodyInstance({
 }).start();
 ```
 
-At boot, base-graphql puts its own base module first and the client's modules
+At boot, @elody/base-graphql puts its own base module first and the client's modules
 after it, in the order listed. It runs every module's `initialize`, merges
 their contributions, and builds one `graphql-modules` application from their
 `graphqlModule`s. On every request, each enabled data source class is created
@@ -97,7 +97,7 @@ initialize: (environment) =>
   }),
 ```
 
-base-graphql runs every module's `initialize` and reports all failures in one
+@elody/base-graphql runs every module's `initialize` and reports all failures in one
 error, so the service refuses to start with a list of what to configure:
 
 ```
@@ -107,11 +107,11 @@ Elody modules failed to initialize:
 
 ### Extending the shared types
 
-Modules extend base-graphql's TypeScript types through declaration merging.
+Modules extend @elody/base-graphql's TypeScript types through declaration merging.
 That is how `context.dataSources.ImportAPI` is typed inside a resolver:
 
 ```ts
-declare module 'base-graphql' {
+declare module '@elody/base-graphql' {
   interface DataSources {
     ImportAPI: ImportAPI;
   }
@@ -130,10 +130,10 @@ In `elody-common` they are checked out under `modules/`.
 
 | Module | npm package | Required | Repository |
 | --- | --- | --- | --- |
-| [baseGraphql](#basegraphql) | `base-graphql` | Yes | [inuits/elody-base-graphql](https://github.com/inuits/elody-base-graphql) |
-| [mediafileModule](#mediafilemodule) | `mediafile-module` | No, but every DAMS client uses it | [inuits/elody-mediafile-module](https://github.com/inuits/elody-mediafile-module) |
-| [importModule](#importmodule) | `import-module` | No | [inuits/elody-import-module](https://github.com/inuits/elody-import-module) |
-| [savedSearchModule](#savedsearchmodule) | `saved-search-module` | No | [inuits/elody-saved-search-module](https://github.com/inuits/elody-saved-search-module) |
+| [baseGraphql](#basegraphql) | `@elody/base-graphql` | Yes | [inuits/elody-base-graphql](https://github.com/inuits/elody-base-graphql) |
+| [mediafileModule](#mediafilemodule) | `@elody/mediafile-module` | No, but every DAMS client uses it | [inuits/elody-mediafile-module](https://github.com/inuits/elody-mediafile-module) |
+| [importModule](#importmodule) | `@elody/import-module` | No | [inuits/elody-import-module](https://github.com/inuits/elody-import-module) |
+| [savedSearchModule](#savedsearchmodule) | `@elody/saved-search-module` | No | [inuits/elody-saved-search-module](https://github.com/inuits/elody-saved-search-module) |
 
 ### baseGraphql
 
@@ -235,7 +235,7 @@ import {
   baseSchema,
   defineElodyModule,
   loadTranslationsFromDirectory,
-} from 'base-graphql';
+} from '@elody/base-graphql';
 import path from 'path';
 import { garageSchema } from './garageSchema.schema';
 import { garageResolver } from './garageResolver';
@@ -246,7 +246,7 @@ import { garagePermissions } from './garagePermissions';
 import { garageFormattersConfig } from './garageFormatters';
 import { garageTypeCollectionMapping } from './garageTypeCollectionMapping';
 
-declare module 'base-graphql' {
+declare module '@elody/base-graphql' {
   interface DataSources {
     GarageCollectionAPI: GarageCollectionAPI;
   }

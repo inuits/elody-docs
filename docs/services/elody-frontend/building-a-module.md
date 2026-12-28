@@ -61,14 +61,16 @@ clone-repos` checks it out for everyone:
 ssh://git@gitlab.inuits.io:2224/rnd/inuits/dams/parts-catalogue-module.git modules/partsCatalogueModule
 ```
 
-**`package.json`.** `base-graphql` is a peer dependency, so the module
+**`package.json`.** `@elody/base-graphql` is a peer dependency, so the module
 uses the client's copy instead of bundling its own. `main` points at the
 TypeScript source for local development; `publishConfig` switches it to the
-build output when the package is published.
+build output when the package is published. Name it under the `@elody` scope, so
+clients only ever install it from the private registry (see
+[How clients pick up a new version](build-pipeline.md#how-clients-pick-up-a-new-version)).
 
 ```json
 {
-  "name": "parts-catalogue-module",
+  "name": "@elody/parts-catalogue-module",
   "version": "0.0.1",
   "license": "MIT",
   "main": "./partsCatalogueModule.ts",
@@ -85,10 +87,10 @@ build output when the package is published.
     "typescript": "^5.0.0"
   },
   "peerDependencies": {
-    "base-graphql": "*"
+    "@elody/base-graphql": "*"
   },
   "devDependencies": {
-    "base-graphql": "*"
+    "@elody/base-graphql": "*"
   },
   "publishConfig": {
     "main": "./dist/partsCatalogueModule.js",
@@ -98,7 +100,7 @@ build output when the package is published.
 }
 ```
 
-Copy `tsconfig.json`, `.npmignore` and `codegen.ci.ts` from
+Copy `tsconfig.json`, `.npmrc`, `.npmignore` and `codegen.ci.ts` from
 [elody-saved-search-module](https://github.com/inuits/elody-saved-search-module).
 The `.gitlab-ci.yml` only includes the shared pipeline:
 
@@ -154,7 +156,7 @@ tenant (see [Proxy Endpoints](proxy-endpoints.md)):
 
 ```ts
 // sources/partsCatalogue.ts
-import { AuthRESTDataSource } from 'base-graphql';
+import { AuthRESTDataSource } from '@elody/base-graphql';
 
 export class PartsCatalogueAPI extends AuthRESTDataSource {
   public baseURL = `${this.environment.partsCatalogue?.url}/`;
@@ -177,7 +179,7 @@ Don't keep state on it between requests.
 Tell TypeScript about it, so resolvers see `context.dataSources.PartsCatalogueAPI`:
 
 ```ts
-declare module 'base-graphql' {
+declare module '@elody/base-graphql' {
   interface DataSources {
     PartsCatalogueAPI: PartsCatalogueAPI;
   }
@@ -193,7 +195,7 @@ client's `appConfig` is checked against, `Environment` is what modules
 receive.
 
 ```ts
-declare module 'base-graphql' {
+declare module '@elody/base-graphql' {
   interface Environment {
     partsCatalogue?: { url?: string };
   }
@@ -224,7 +226,7 @@ Elody modules failed to initialize:
 ```
 
 `initialize` can do any other check the same way: throw an `Error`, and
-base-graphql adds it to the list with your module's name.
+@elody/base-graphql adds it to the list with your module's name.
 
 ## 5. Write the resolvers
 
@@ -234,7 +236,7 @@ the context:
 
 ```ts
 // partsCatalogueResolver.ts
-import { ContextValue } from 'base-graphql';
+import { ContextValue } from '@elody/base-graphql';
 import { Resolvers } from './generated-types/type-defs';
 
 export const partsCatalogueResolver: Resolvers<ContextValue> = {
@@ -359,7 +361,7 @@ import {
   defineElodyModule,
   loadTranslationsFromDirectory,
   requireSettings,
-} from 'base-graphql';
+} from '@elody/base-graphql';
 import { partsCatalogueSchema } from './partsCatalogueSchema.schema';
 import { partsCatalogueResolver } from './partsCatalogueResolver';
 import { PartsCatalogueAPI } from './sources/partsCatalogue';
@@ -368,7 +370,7 @@ import {
   partsCataloguePermissions,
 } from './partsCataloguePermissions';
 
-declare module 'base-graphql' {
+declare module '@elody/base-graphql' {
   interface DataSources {
     PartsCatalogueAPI: PartsCatalogueAPI;
   }
@@ -421,14 +423,14 @@ The other fields work the same way when you need them:
 1. **Add the dependency** to the client's GraphQL service `package.json`:
 
    ```json
-   "parts-catalogue-module": "0.0.x"
+   "@elody/parts-catalogue-module": "0.0.x"
    ```
 
 2. **Register the module** in the client's `main.ts`, before the client's own
    module, so the client can still override it:
 
    ```ts
-   import { partsCatalogueModule } from 'parts-catalogue-module';
+   import { partsCatalogueModule } from '@elody/parts-catalogue-module';
 
    new ElodyInstance({
      appConfig: garageAppConfig,

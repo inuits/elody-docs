@@ -16,7 +16,7 @@ keyed by entity type, then by metadata key:
 
 ```ts
 // src/validationRules.ts
-import type { ValidationRulesRegistry } from "base-graphql";
+import type { ValidationRulesRegistry } from "@elody/base-graphql";
 
 const required = { value: ["required"] };
 
