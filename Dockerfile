@@ -2,7 +2,7 @@ ARG STORYBOOK_IMAGE=kearblx6.c1.gra9.container-registry.ovh.net/elody-dams-dev/i
 FROM ${STORYBOOK_IMAGE} AS storybook
 
 # Stage 0: Development stage (source volume-mounted, runs dev server)
-FROM node:22.23.4-bookworm-slim AS development-stage
+FROM node:24.24.0-bookworm-slim AS development-stage
 
 WORKDIR /app
 
