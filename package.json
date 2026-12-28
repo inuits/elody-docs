@@ -19,5 +19,8 @@
     "documentation"
   ],
   "author": "Inuits",
-  "license": "MIT"
+  "license": "MIT",
+  "overrides": {
+    "vite": "6.4.6"
+  }
 }
